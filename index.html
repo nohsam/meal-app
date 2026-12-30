@@ -49,38 +49,6 @@
       text-align: center;
     }
 
-    /* 학교 선택 콤보박스 스타일 */
-    .school-select-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .school-label {
-      font-size: 14px;
-      font-weight: 600;
-      color: #4b5563;
-      white-space: nowrap;
-    }
-
-    .school-select {
-      flex: 1;
-      padding: 10px 12px;
-      font-size: 15px;
-      font-weight: 600;
-      color: #111827;
-      background-color: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      outline: none;
-      cursor: pointer;
-    }
-
-    .school-select:focus {
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-    }
-
     .date-nav {
       display: flex;
       align-items: center;
@@ -224,30 +192,13 @@
       padding: 5px 14px;
       font-weight: 600;
     }
-
-    .live-badge {
-      display: inline-block;
-      background-color: #dcfce7;
-      color: #15803d;
-      border: 1px solid #bbf7d0;
-      border-radius: 999px;
-      padding: 5px 14px;
-      font-weight: 600;
-    }
   </style>
 </head>
 <body>
   <div class="app-container">
-    <!-- 상단 헤더: 제목, 학교 선택 콤보박스, 날짜 이동 버튼 -->
+    <!-- 상단 헤더 및 날짜 이동 버튼 -->
     <header class="header">
       <div class="app-title">학교 급식 안내</div>
-
-      <!-- 학교 선택 콤보박스 -->
-      <div class="school-select-wrap">
-        <label for="schoolSelect" class="school-label">학교</label>
-        <select id="schoolSelect" class="school-select" aria-label="학교 선택"></select>
-      </div>
-
       <div class="date-nav">
         <button id="prevBtn" class="nav-btn" type="button" aria-label="이전 날짜">&lt; 이전</button>
         <div class="current-date">
@@ -261,57 +212,48 @@
     <!-- 급식 메뉴 카드가 표시될 영역 -->
     <main id="mealContainer" class="meal-list" aria-live="polite"></main>
 
-    <!-- 데이터 출처(실제 API / 예시 데이터) 표시 영역 -->
+    <!-- 예시 데이터 사용 시 하단에 표시될 문구 -->
     <footer id="footerNotice" class="footer-notice"></footer>
   </div>
 
   <script>
-    // 나이스(NEIS) 교육정보 개방 포털 인증키 (없으면 빈 문자열로 두어도 기본 호출 가능)
-    const NEIS_API_KEY = "";
-
-    // 선택할 학교 목록 (시도교육청 코드 atptCode, 표준학교코드 sdCode)
-    // ※ 학교코드는 open.neis.go.kr 의 [학교기본정보]에서 검색해 실제 코드로 바꿔 주세요.
-    const SCHOOLS = [
-      { id: "school_a", name: "태릉고등학교", atptCode: "B10", sdCode: "7010536" },
-      { id: "school_b", name: "태랑중학교", atptCode: "B10", sdCode: "7051209" },
-      { id: "school_c", name: "서울과학기술고등학교", atptCode: "B10", sdCode: "7010578" }
+    // ./data/meals.json 읽기에 실패했을 때 대신 보여 줄 예시 데이터
+    const SAMPLE_MEALS = [
+      {
+        date: "20261229",
+        type: "중식",
+        menu: ["차조밥", "쇠고기무국", "돈육간장불고기", "계란말이", "배추김치", "귤"],
+        kcal: "785.2 Kcal"
+      },
+      {
+        date: "20261230",
+        type: "중식",
+        menu: ["현미밥", "어묵국", "닭갈비", "시금치나물", "깍두기", "요구르트"],
+        kcal: "812.4 Kcal"
+      },
+      {
+        date: "20261231",
+        type: "중식",
+        menu: ["보리밥", "된장찌개", "삼치구이", "잡채", "열무김치", "사과"],
+        kcal: "764.0 Kcal"
+      },
+      {
+        date: "20270315",
+        type: "중식",
+        menu: ["현미밥", "쇠고기미역국", "제육볶음", "콩나물무침", "배추김치", "바나나"],
+        kcal: "812.4 Kcal"
+      }
     ];
 
-    // 실제 API 조회에 실패했을 때 대신 보여 줄 예시 데이터
-    const SAMPLE_MEALS_BY_SCHOOL = {
-      school_a: [
-        {
-          date: "20261230",
-          type: "중식",
-          menu: ["현미밥", "어묵국", "닭갈비", "시금치나물", "깍두기", "요구르트"],
-          kcal: "812.4 Kcal"
-        }
-      ],
-      school_b: [
-        {
-          date: "20261230",
-          type: "중식",
-          menu: ["찰기장밥", "콩나물국", "돈까스", "양배추샐러드", "배추김치", "귤"],
-          kcal: "745.8 Kcal"
-        }
-      ],
-      school_c: [
-        {
-          date: "20261230",
-          type: "중식",
-          menu: ["흑미밥", "순두부찌개", "소불고기", "계란찜", "총각김치", "배"],
-          kcal: "830.5 Kcal"
-        }
-      ]
-    };
-
+    // 요일 이름 배열 (0: 일요일 ~ 6: 토요일)
     const DAY_NAMES = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
 
-    let mealsByDate = {};
-    let sortedDates = [];
-    let currentIndex = 0;
+    // 화면 상태 변수
+    let mealsByDate = {};    // 날짜별 급식 목록을 묶어 둔 객체
+    let sortedDates = [];    // 오름차순 정렬된 날짜 문자열 배열
+    let currentIndex = 0;    // 현재 화면에 보여 주는 날짜의 인덱스
 
-    const schoolSelect = document.getElementById("schoolSelect");
+    // DOM 요소 참조
     const prevBtn = document.getElementById("prevBtn");
     const nextBtn = document.getElementById("nextBtn");
     const dateText = document.getElementById("dateText");
@@ -320,108 +262,196 @@
     const footerNotice = document.getElementById("footerNotice");
 
     /**
-     * Date 객체를 YYYYMMDD 문자열로 변환한다.
+     * 오늘 날짜를 YYYYMMDD 형식의 문자열로 반환한다.
      */
-    function toDateString(dateObj) {
-      const year = String(dateObj.getFullYear());
-      const month = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const day = String(dateObj.getDate()).padStart(2, "0");
-      return `${year}${month}${day}`; }  /** * 오늘 날짜를 YYYYMMDD 문자열로 반환한다. */ function getTodayString() { return toDateString(new Date()); }  /** * YYYYMMDD 문자열을 "YYYY년 M월 D일" 형식과 요일로 변환한다. */ function formatDateInfo(dateStr) { const year = Number(dateStr.slice(0, 4)); const month = Number(dateStr.slice(4, 6)); const day = Number(dateStr.slice(6, 8)); const dateObj = new Date(year, month - 1, day); return { formatted: `${year}년 ${month}월 ${day}일`,
-        dayName: DAY_NAMES[dateObj.getDay()]
+    function getTodayString() {
+      const now = new Date();
+      const year = String(now.getFullYear());
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `${year}${month}${day}`;
+    }
+
+    /**
+     * YYYYMMDD 문자열을 "YYYY년 M월 D일" 형식과 요일로 변환한다.
+     */
+    function formatDateInfo(dateStr) {
+      const year = Number(dateStr.slice(0, 4));
+      const month = Number(dateStr.slice(4, 6));
+      const day = Number(dateStr.slice(6, 8));
+      const dateObj = new Date(year, month - 1, day);
+      const dayName = DAY_NAMES[dateObj.getDay()];
+
+      return {
+        formatted: `${year}년 ${month}월 ${day}일`,
+        dayName: dayName
       };
     }
 
     /**
-     * 콤보박스에 SCHOOLS 목록을 채워 넣는다.
-     */
-    function initSchoolSelect() {
-      schoolSelect.innerHTML = "";
-      SCHOOLS.forEach((school) => {
-        const option = document.createElement("option");
-        option.value = school.id;
-        option.textContent = school.name;
-        schoolSelect.appendChild(option);
-      });
-    }
-
-    /**
-     * 나이스(NEIS) API에서 오늘부터 14일간의 실제 급식 데이터를 가져온다.
-     */
-    async function fetchNeisMeals(school) {
-      const start = new Date();
-      const end = new Date();
-      end.setDate(start.getDate() + 14);
-
-      const params = new URLSearchParams({
-        Type: "json",
-        pIndex: "1",
-        pSize: "100",
-        ATPT_OFCDC_SC_CODE: school.atptCode,
-        SD_SCHUL_CODE: school.sdCode,
-        MLSV_FROM_YMD: toDateString(start),
-        MLSV_TO_YMD: toDateString(end)
-      });
-
-      if (NEIS_API_KEY) {
-        params.set("KEY", NEIS_API_KEY);
-      }
-
-      const url = `https://open.neis.go.kr/hub/mealServiceDietInfo?${params.toString()}`; const response = await fetch(url); if (!response.ok) { throw new Error(`HTTP 오류: ${response.status}`);
-      }
-
-      const data = await response.json();
-      const rows = data?.mealServiceDietInfo?.[1]?.row;
-      if (!Array.isArray(rows) || rows.length === 0) {
-        throw new Error("해당 기간의 급식 정보가 없습니다.");
-      }
-
-      // 나이스 응답 형식을 기존 웹앱의 급식 객체 형식으로 변환
-      return rows.map((row) => {
-        const rawDish = row.DDISH_NM || "";
-        const menuList = rawDish
-          .split(/<br\s*\/?>/i)
-          .map((item) => item.replace(/\([0-9.\s]+\)/g, "").trim()) // 알레르기 번호 제거
-          .filter(Boolean);
-
-        return {
-          date: row.MLSV_YMD,
-          type: row.MMEAL_SC_NM || "중식",
-          menu: menuList,
-          kcal: row.CAL_INFO || "열량 정보 없음"
-        };
-      });
-    }
-
-    /**
-     * 급식 배열을 날짜별 객체로 묶고 오름차순 정렬한다.
+     * 급식 배열을 날짜별 객체로 묶고, 날짜 목록을 오름차순 정렬한다.
      */
     function groupMealsByDate(meals) {
       const grouped = {};
+
       meals.forEach((item) => {
         if (!item || !item.date) return;
         const key = String(item.date).trim();
-        if (!grouped[key]) grouped[key] = [];
+        if (!grouped[key]) {
+          grouped[key] = [];
+        }
         grouped[key].push(item);
       });
-      return { grouped, dates: Object.keys(grouped).sort() };
+
+      const dates = Object.keys(grouped).sort();
+      return { grouped, dates };
     }
 
     /**
-     * 오늘 날짜 또는 가장 가까운 다음 날짜의 인덱스를 반환한다.
+     * 오늘 날짜를 찾고, 없으면 가장 가까운 다음 날짜의 인덱스를 반환한다.
+     * 다음 날짜도 없다면 마지막 날짜 인덱스를 반환한다.
      */
     function findInitialDateIndex(dates) {
       const today = getTodayString();
       const index = dates.findIndex((d) => d >= today);
-      return index !== -1 ? index : Math.max(0, dates.length - 1);
+
+      if (index !== -1) {
+        return index;
+      }
+      return Math.max(0, dates.length - 1);
     }
 
     /**
-     * 현재 인덱스의 급식 정보를 화면에 그린다.
+     * 현재 인덱스에 해당하는 날짜의 급식 정보를 화면에 그린다.
      */
     function renderCurrentDate() {
+      // 데이터가 아예 없는 경우 처리
       if (sortedDates.length === 0) {
         dateText.textContent = "급식 정보 없음";
         dayText.textContent = "";
         prevBtn.disabled = true;
         nextBtn.disabled = true;
-        mealContainer.innerHTML = `<div class="empty-
+        mealContainer.innerHTML = `<div class="empty-state">표시할 급식 데이터가 없습니다.</div>`;
+        return;
+      }
+
+      const currentDate = sortedDates[currentIndex];
+      const { formatted, dayName } = formatDateInfo(currentDate);
+      const today = getTodayString();
+
+      // 날짜 및 요일 표시
+      dateText.textContent = formatted;
+      dayText.textContent = currentDate === today ? `${dayName} (오늘)` : dayName;
+
+      // 이전/다음 버튼 활성 상태 갱신
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === sortedDates.length - 1;
+
+      // 해당 날짜의 급식 카드 생성
+      const meals = mealsByDate[currentDate] || [];
+      mealContainer.innerHTML = "";
+
+      meals.forEach((meal) => {
+        const card = document.createElement("section");
+        card.className = "meal-card";
+
+        // 카드 상단(식사 구분, 열량)
+        const header = document.createElement("div");
+        header.className = "meal-header";
+
+        const typeBadge = document.createElement("span");
+        typeBadge.className = "meal-type";
+        typeBadge.textContent = meal.type || "식사";
+
+        const kcalBadge = document.createElement("span");
+        kcalBadge.className = "meal-kcal";
+        kcalBadge.textContent = meal.kcal || "열량 정보 없음";
+
+        header.appendChild(typeBadge);
+        header.appendChild(kcalBadge);
+
+        // 메뉴 목록 생성
+        const list = document.createElement("ul");
+        list.className = "menu-items";
+
+        const menuArray = Array.isArray(meal.menu) ? meal.menu : [];
+        if (menuArray.length === 0) {
+          const li = document.createElement("li");
+          li.textContent = "등록된 메뉴가 없습니다.";
+          list.appendChild(li);
+        } else {
+          menuArray.forEach((dish) => {
+            const li = document.createElement("li");
+            li.textContent = dish;
+            list.appendChild(li);
+          });
+        }
+
+        card.appendChild(header);
+        card.appendChild(list);
+        mealContainer.appendChild(card);
+      });
+    }
+
+    /**
+     * ./data/meals.json 파일을 불러오고 실패 시 예시 데이터를 사용한다.
+     */
+    async function loadMeals() {
+      let meals = [];
+      let isSampleData = false;
+
+      try {
+        // 같은 폴더 하위 ./data/meals.json 상대 경로로 fetch 요청
+        const response = await fetch("./data/meals.json", { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP 오류: ${response.status}`);
+        }
+        const jsonData = await response.json();
+        if (!Array.isArray(jsonData) || jsonData.length === 0) {
+          throw new Error("유효한 급식 배열이 아닙니다.");
+        }
+        meals = jsonData;
+      } catch (error) {
+        // 파일이 없거나 JSON 파싱 실패 시 예시 데이터로 대체
+        meals = SAMPLE_MEALS;
+        isSampleData = true;
+      }
+
+      // 날짜별 데이터 정리 및 초기 날짜 설정
+      const result = groupMealsByDate(meals);
+      mealsByDate = result.grouped;
+      sortedDates = result.dates;
+      currentIndex = findInitialDateIndex(sortedDates);
+
+      // 화면 렌더링
+      renderCurrentDate();
+
+      // 예시 데이터를 사용한 경우 화면 아래에 표시
+      if (isSampleData) {
+        footerNotice.innerHTML = `<span class="sample-badge">예시 데이터</span>`;
+      } else {
+        footerNotice.innerHTML = "";
+      }
+    }
+
+    // 이전 버튼 클릭 이벤트
+    prevBtn.addEventListener("click", () => {
+      if (currentIndex > 0) {
+        currentIndex -= 1;
+        renderCurrentDate();
+      }
+    });
+
+    // 다음 버튼 클릭 이벤트
+    nextBtn.addEventListener("click", () => {
+      if (currentIndex < sortedDates.length - 1) {
+        currentIndex += 1;
+        renderCurrentDate();
+      }
+    });
+
+    // 페이지 시작 시 급식 데이터 불러오기
+    loadMeals();
+  </script>
+</body>
+</html>
