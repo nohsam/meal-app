@@ -37,8 +37,8 @@ jobs:
             echo "인증키나 학교 코드가 없어 저장소의 예시 데이터를 그대로 씁니다."
             exit 0
           fi
-          FROM=$(TZ=Asia/Seoul date +%Y%m%d)
-          TO=$(TZ=Asia/Seoul date -d "+13 days" +%Y%m%d)
+          FROM=20261201
+          TO=20261231
           URL="https://open.neis.go.kr/hub/mealServiceDietInfo?KEY=${NEIS_KEY}&Type=json&pIndex=1&pSize=100&ATPT_OFCDC_SC_CODE=${OFFICE_CODE}&SD_SCHUL_CODE=${SCHOOL_CODE}&MLSV_FROM_YMD=${FROM}&MLSV_TO_YMD=${TO}"
           FILTER='[.mealServiceDietInfo[1].row[] | {date: .MLSV_YMD, type: .MMEAL_SC_NM, menu: (.DDISH_NM | split("<br/>") | map(gsub("\\([^)]*\\)"; "") | gsub("^\\s+|\\s+$"; ""))), kcal: .CAL_INFO}]'
           if curl -fsS "$URL" -o raw.json && jq -e "$FILTER" raw.json > new.json 2>/dev/null; then
