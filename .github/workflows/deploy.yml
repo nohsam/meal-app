@@ -1,18 +1,22 @@
 name: 급식 앱 배포
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
-# 4단계에서 아래 두 줄의 맨 앞 #을 지우면 매일 한국 시간 오전 6시쯤 자동 실행된다.
-# schedule:
-#   - cron: "0 21 * * *"
+  # 4단계에서 아래 두 줄의 맨 앞 #을 지우면 매일 한국 시간 오전 6시쯤 자동 실행된다.
+  # schedule:
+  #   - cron: "0 21 * * *"
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -22,6 +26,7 @@ jobs:
     steps:
       - name: 저장소 파일 가져오기
         uses: actions/checkout@v4
+
       - name: 급식 데이터 받아 오기
         env:
           NEIS_KEY: ${{ secrets.NEIS_KEY }}
@@ -35,7 +40,7 @@ jobs:
           FROM=$(TZ=Asia/Seoul date +%Y%m%d)
           TO=$(TZ=Asia/Seoul date -d "+13 days" +%Y%m%d)
           URL="https://open.neis.go.kr/hub/mealServiceDietInfo?KEY=${NEIS_KEY}&Type=json&pIndex=1&pSize=100&ATPT_OFCDC_SC_CODE=${OFFICE_CODE}&SD_SCHUL_CODE=${SCHOOL_CODE}&MLSV_FROM_YMD=${FROM}&MLSV_TO_YMD=${TO}"
-          FILTER=[.mealServiceDietInfo[1].row[] | {date: .MLSV_YMD, type: .MMEAL_SC_NM, menu: (.DDISH_NM | split("<br/>") | map(gsub("\\([^)]*\\)"; "") | gsub("^\\s+|\\s+$"; ""))), kcal: .CAL_INFO}]
+          FILTER='[.mealServiceDietInfo[1].row[] | {date: .MLSV_YMD, type: .MMEAL_SC_NM, menu: (.DDISH_NM | split("<br/>") | map(gsub("\\([^)]*\\)"; "") | gsub("^\\s+|\\s+$"; ""))), kcal: .CAL_INFO}]'
           if curl -fsS "$URL" -o raw.json && jq -e "$FILTER" raw.json > new.json 2>/dev/null; then
             mv new.json data/meals.json
             echo "급식 데이터를 새로 받았습니다: ${FROM} ~ ${TO}"
@@ -43,12 +48,15 @@ jobs:
             echo "받아 온 급식이 없어 저장소의 예시 데이터를 그대로 씁니다. (방학 기간이거나 코드가 틀렸을 수 있음)"
           fi
           rm -f raw.json new.json
+
       - name: Pages 설정
         uses: actions/configure-pages@v5
+
       - name: 배포할 파일 묶기
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
       - name: Pages에 배포
         id: deployment
         uses: actions/deploy-pages@v5
