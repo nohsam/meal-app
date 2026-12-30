@@ -5,8 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
   # 4단계에서 아래 두 줄의 맨 앞 #을 지우면 매일 한국 시간 오전 6시쯤 자동 실행된다.
-  # schedule:
-  #   - cron: "0 21 * * *"
+  schedule:
+    - cron: "0 21 * * *"
 
 permissions:
   contents: read
