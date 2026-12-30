@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#2e7d32">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>오늘의 학교 급식</title>
   <style>
     /* 기본 초기화 및 폰트 설정 */
@@ -452,6 +455,11 @@
 
     // 페이지 시작 시 급식 데이터 불러오기
     loadMeals();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js");
+    }
   </script>
 </body>
 </html>
