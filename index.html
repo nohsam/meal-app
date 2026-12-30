@@ -3,9 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#2e7d32">
-  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>오늘의 학교 급식</title>
   <style>
     /* 기본 초기화 및 폰트 설정 */
@@ -50,6 +47,38 @@
       font-weight: 700;
       color: #3b82f6;
       text-align: center;
+    }
+
+    /* 학교 선택 콤보박스 스타일 */
+    .school-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .school-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #4b5563;
+      white-space: nowrap;
+    }
+
+    .school-select {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #111827;
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .school-select:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
     }
 
     .date-nav {
@@ -199,9 +228,16 @@
 </head>
 <body>
   <div class="app-container">
-    <!-- 상단 헤더 및 날짜 이동 버튼 -->
+    <!-- 상단 헤더: 제목, 학교 선택 콤보박스, 날짜 이동 버튼 -->
     <header class="header">
       <div class="app-title">학교 급식 안내</div>
+
+      <!-- 학교 선택 콤보박스 -->
+      <div class="school-select-wrap">
+        <label for="schoolSelect" class="school-label">학교</label>
+        <select id="schoolSelect" class="school-select" aria-label="학교 선택"></select>
+      </div>
+
       <div class="date-nav">
         <button id="prevBtn" class="nav-btn" type="button" aria-label="이전 날짜">&lt; 이전</button>
         <div class="current-date">
@@ -220,33 +256,65 @@
   </div>
 
   <script>
-    // ./data/meals.json 읽기에 실패했을 때 대신 보여 줄 예시 데이터
-    const SAMPLE_MEALS = [
-      {
-        date: "20261229",
-        type: "중식",
-        menu: ["차조밥", "쇠고기무국", "돈육간장불고기", "계란말이", "배추김치", "귤"],
-        kcal: "785.2 Kcal"
-      },
-      {
-        date: "20261230",
-        type: "중식",
-        menu: ["현미밥", "어묵국", "닭갈비", "시금치나물", "깍두기", "요구르트"],
-        kcal: "812.4 Kcal"
-      },
-      {
-        date: "20261231",
-        type: "중식",
-        menu: ["보리밥", "된장찌개", "삼치구이", "잡채", "열무김치", "사과"],
-        kcal: "764.0 Kcal"
-      },
-      {
-        date: "20270315",
-        type: "중식",
-        menu: ["현미밥", "쇠고기미역국", "제육볶음", "콩나물무침", "배추김치", "바나나"],
-        kcal: "812.4 Kcal"
-      }
+    // 선택할 수 있는 학교 목록과 각 학교의 JSON 파일 경로 (./ 로 시작하는 상대 경로)
+    // 실제 학교명과 파일명으로 자유롭게 수정하거나 추가할 수 있습니다.
+    const SCHOOLS = [
+      { id: "school_a", name: "태릉고등학교", file: "./data/meals_school_a.json" },
+      { id: "school_b", name: "공릉중학교", file: "./data/meals_school_b.json" },
+      { id: "school_c", name: "서울과학기술고등학교", file: "./data/meals_school_c.json" }
     ];
+
+    // fetch 읽기에 실패했을 때 학교별로 대신 보여 줄 예시 데이터
+    const SAMPLE_MEALS_BY_SCHOOL = {
+      school_a: [
+        {
+          date: "20261230",
+          type: "중식",
+          menu: ["현미밥", "어묵국", "닭갈비", "시금치나물", "깍두기", "요구르트"],
+          kcal: "812.4 Kcal"
+        },
+        {
+          date: "20261231",
+          type: "중식",
+          menu: ["보리밥", "된장찌개", "삼치구이", "잡채", "열무김치", "사과"],
+          kcal: "764.0 Kcal"
+        },
+        {
+          date: "20270315",
+          type: "중식",
+          menu: ["현미밥", "쇠고기미역국", "제육볶음", "콩나물무침", "배추김치", "바나나"],
+          kcal: "812.4 Kcal"
+        }
+      ],
+      school_b: [
+        {
+          date: "20261230",
+          type: "중식",
+          menu: ["찰기장밥", "콩나물국", "돈까스", "양배추샐러드", "배추김치", "귤"],
+          kcal: "745.8 Kcal"
+        },
+        {
+          date: "20261231",
+          type: "중식",
+          menu: ["카레라이스", "미소장국", "새우튀김", "오이피클", "깍두기"],
+          kcal: "790.2 Kcal"
+        }
+      ],
+      school_c: [
+        {
+          date: "20261230",
+          type: "중식",
+          menu: ["흑미밥", "순두부찌개", "소불고기", "계란찜", "총각김치", "배"],
+          kcal: "830.5 Kcal"
+        },
+        {
+          date: "20261231",
+          type: "중식",
+          menu: ["비빔밥", "유부팽이국", "떡갈비구이", "백김치", "초코우유"],
+          kcal: "805.0 Kcal"
+        }
+      ]
+    };
 
     // 요일 이름 배열 (0: 일요일 ~ 6: 토요일)
     const DAY_NAMES = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
@@ -257,12 +325,26 @@
     let currentIndex = 0;    // 현재 화면에 보여 주는 날짜의 인덱스
 
     // DOM 요소 참조
+    const schoolSelect = document.getElementById("schoolSelect");
     const prevBtn = document.getElementById("prevBtn");
     const nextBtn = document.getElementById("nextBtn");
     const dateText = document.getElementById("dateText");
     const dayText = document.getElementById("dayText");
     const mealContainer = document.getElementById("mealContainer");
     const footerNotice = document.getElementById("footerNotice");
+
+    /**
+     * 콤보박스(<select>)에 SCHOOLS 목록을 채워 넣는다.
+     */
+    function initSchoolSelect() {
+      schoolSelect.innerHTML = "";
+      SCHOOLS.forEach((school) => {
+        const option = document.createElement("option");
+        option.value = school.id;
+        option.textContent = school.name;
+        schoolSelect.appendChild(option);
+      });
+    }
 
     /**
      * 오늘 날짜를 YYYYMMDD 형식의 문자열로 반환한다.
@@ -328,7 +410,6 @@
      * 현재 인덱스에 해당하는 날짜의 급식 정보를 화면에 그린다.
      */
     function renderCurrentDate() {
-      // 데이터가 아예 없는 경우 처리
       if (sortedDates.length === 0) {
         dateText.textContent = "급식 정보 없음";
         dayText.textContent = "";
@@ -342,15 +423,12 @@
       const { formatted, dayName } = formatDateInfo(currentDate);
       const today = getTodayString();
 
-      // 날짜 및 요일 표시
       dateText.textContent = formatted;
       dayText.textContent = currentDate === today ? `${dayName} (오늘)` : dayName;
 
-      // 이전/다음 버튼 활성 상태 갱신
       prevBtn.disabled = currentIndex === 0;
       nextBtn.disabled = currentIndex === sortedDates.length - 1;
 
-      // 해당 날짜의 급식 카드 생성
       const meals = mealsByDate[currentDate] || [];
       mealContainer.innerHTML = "";
 
@@ -358,7 +436,6 @@
         const card = document.createElement("section");
         card.className = "meal-card";
 
-        // 카드 상단(식사 구분, 열량)
         const header = document.createElement("div");
         header.className = "meal-header";
 
@@ -373,7 +450,6 @@
         header.appendChild(typeBadge);
         header.appendChild(kcalBadge);
 
-        // 메뉴 목록 생성
         const list = document.createElement("ul");
         list.className = "menu-items";
 
@@ -397,15 +473,19 @@
     }
 
     /**
-     * ./data/meals.json 파일을 불러오고 실패 시 예시 데이터를 사용한다.
+     * 선택된 학교 ID에 맞는 JSON 파일을 fetch로 불러오고, 실패 시 예시 데이터를 사용한다.
      */
-    async function loadMeals() {
+    async function loadMealsBySchoolId(schoolId) {
+      const school = SCHOOLS.find((item) => item.id === schoolId) || SCHOOLS[0];
       let meals = [];
       let isSampleData = false;
 
+      // 불러오는 동안 간단한 안내 표시
+      dateText.textContent = "불러오는 중...";
+      dayText.textContent = school.name;
+
       try {
-        // 같은 폴더 하위 ./data/meals.json 상대 경로로 fetch 요청
-        const response = await fetch("./data/meals.json", { cache: "no-store" });
+        const response = await fetch(school.file, { cache: "no-store" });
         if (!response.ok) {
           throw new Error(`HTTP 오류: ${response.status}`);
         }
@@ -415,27 +495,29 @@
         }
         meals = jsonData;
       } catch (error) {
-        // 파일이 없거나 JSON 파싱 실패 시 예시 데이터로 대체
-        meals = SAMPLE_MEALS;
+        // 해당 학교의 JSON 파일을 읽지 못하면 예시 데이터로 대체
+        meals = SAMPLE_MEALS_BY_SCHOOL[school.id] || [];
         isSampleData = true;
       }
 
-      // 날짜별 데이터 정리 및 초기 날짜 설정
       const result = groupMealsByDate(meals);
       mealsByDate = result.grouped;
       sortedDates = result.dates;
       currentIndex = findInitialDateIndex(sortedDates);
 
-      // 화면 렌더링
       renderCurrentDate();
 
-      // 예시 데이터를 사용한 경우 화면 아래에 표시
       if (isSampleData) {
         footerNotice.innerHTML = `<span class="sample-badge">예시 데이터</span>`;
       } else {
         footerNotice.innerHTML = "";
       }
     }
+
+    // 학교 콤보박스 변경 시 해당 학교 급식 다시 불러오기
+    schoolSelect.addEventListener("change", (event) => {
+      loadMealsBySchoolId(event.target.value);
+    });
 
     // 이전 버튼 클릭 이벤트
     prevBtn.addEventListener("click", () => {
@@ -453,12 +535,10 @@
       }
     });
 
-    // 페이지 시작 시 급식 데이터 불러오기
-    loadMeals();
-  </script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js");
+    // 초기화: 콤보박스를 만들고 첫 번째 학교 급식을 불러오기
+    initSchoolSelect();
+    if (SCHOOLS.length > 0) {
+      loadMealsBySchoolId(SCHOOLS[0].id);
     }
   </script>
 </body>
